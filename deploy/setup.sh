@@ -9,8 +9,16 @@ TS_IP="$(tailscale ip -4 | head -n1)"
 TS_NAME="$(tailscale status --self --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))')"
 HOST="${TS_NAME:-$TS_IP}"
 
-# Port 80 means no ":port" in the address; use 8000 if something already has 80.
-if ss -ltnH | awk '{print $4}' | grep -Eq '[:.]80$'; then PORT=8000; else PORT=80; fi
+# Port 80 means no ":port" in the address. Use 8000 if something already has 80,
+# including Tailscale's own serve (which doesn't show up in `ss`).
+if [ -z "${PORT:-}" ]; then
+  if ss -ltnH | awk '{print $4}' | grep -Eq '[:.]80$' \
+     || tailscale serve status 2>/dev/null | grep -Eq "^http://[^ ]*(:80)?( |/|$)"; then
+    PORT=8000
+  else
+    PORT=80
+  fi
+fi
 
 if [ ! -f "$HUB_DIR/apps.json" ]; then
   echo "Programs listening on this server:"
