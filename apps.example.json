@@ -1,0 +1,16 @@
+[
+  {
+    "name": "Sekai",
+    "description": "Manga and novel reader",
+    "url": "http://YOUR-SERVER:PORT",
+    "icon": "世",
+    "color": "#B4520A"
+  },
+  {
+    "name": "Yotei",
+    "description": "Uni, Tesco, gym and plans in one week",
+    "url": "http://YOUR-SERVER:5050",
+    "icon": "予",
+    "color": "#3730A3"
+  }
+]
