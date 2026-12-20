@@ -33,7 +33,7 @@ cd ~/hub && git pull
 
 ## Live tiles and server health
 
-If you're logged into Yotei in the same browser, the Yotei tile shows what's next and a **Server** card appears: disk, memory, services, last backup and last update. Anyone else opening the hub sees just the tiles.
+If you're logged into Yotei in the same browser, the Yotei tile shows what's next and a **Server** card appears: disk, memory, services, last backup and last update, plus an **Update everything** button (it runs Yotei's update, which updates Yotei, Kintore, Tabi, the hub and Sekai). Anyone else opening the hub sees just the tiles.
 
 ## HTTPS
 

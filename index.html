@@ -44,6 +44,10 @@
   .meter { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
   .meter span { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
   .meter span.high { background: #D2453A; }
+  .metric.update { grid-column: 1 / -1; }
+  .update-btn { margin-top: 6px; align-self: flex-start; min-height: 44px; padding: 0 18px; border: none; border-radius: 12px; background: var(--accent); color: var(--card); font: inherit; font-weight: 700; cursor: pointer; }
+  .update-btn:disabled { opacity: 0.6; cursor: default; }
+  .metric pre.log { margin: 6px 0 0; padding: 10px; border-radius: 10px; background: var(--line); color: var(--ink); font-size: 11px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; max-height: 200px; overflow: auto; }
 </style>
 </head>
 <body>
@@ -127,7 +131,45 @@
     if (svc) box.append(info("Services", svc));
     if (h.uptime_days != null) box.append(info("Up for", `${h.uptime_days} days`));
     box.append(info("Last backup", h.last_backup || "none yet"), info("Last update", h.last_update || "none yet"));
+    box.append(updateBlock(base));
     box.hidden = false;
+  }
+
+  // Update everything on the server (Yotei, Kintore, Tabi, the hub and Sekai) through Yotei's update.
+  function updateBlock(base) {
+    const root = base.replace(/\/$/, "");
+    const wrap = el("div", "metric update");
+    const status = el("span", null, "Updates Yotei, Kintore, Tabi, the hub and Sekai. It also runs every night at 04:00.");
+    const log = el("pre", "log"); log.hidden = true;
+    const btn = el("button", "update-btn", "Update everything");
+    const get = (path, method = "GET") => fetch(`${root}${path}`, { method, credentials: "include", signal: AbortSignal.timeout(10000) });
+    btn.addEventListener("click", async () => {
+      btn.disabled = true; btn.textContent = "Updating…"; log.hidden = false;
+      try {
+        const r = await get("/api/update", "POST");
+        if (!r.ok) throw new Error();
+      } catch { status.textContent = "Couldn't start it. Are you logged into Yotei?"; btn.disabled = false; btn.textContent = "Update everything"; return; }
+      status.textContent = "Getting the latest versions. Apps restart if there's something new.";
+      const started = Date.now();
+      const poll = async () => {
+        let v = null;
+        try { const r = await get("/api/version"); if (r.ok) v = await r.json(); } catch { /* Yotei restarting */ }
+        if (v) {
+          log.textContent = v.log.join("\n");
+          const lastStart = v.log.map((l) => l.startsWith("=== Update started")).lastIndexOf(true);
+          if (lastStart >= 0 && v.log.slice(lastStart).some((l) => l.startsWith("=== Done")) && Date.now() - started > 6000) {
+            status.textContent = "All done. Reloading the hub…";
+            setTimeout(() => location.reload(), 2500);
+            return;
+          }
+        }
+        if (Date.now() - started > 5 * 60000) { status.textContent = "Still going. Check back in a few minutes."; btn.disabled = false; btn.textContent = "Update everything"; return; }
+        setTimeout(poll, 3000);
+      };
+      setTimeout(poll, 3000);
+    });
+    wrap.append(el("b", null, "Update"), status, btn, log);
+    return wrap;
   }
 
   loadApps().then(({ apps, example }) => {
