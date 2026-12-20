@@ -30,3 +30,11 @@ Add an entry with `name`, `description`, `url`, `icon` (one character) and `colo
 ```bash
 cd ~/hub && git pull
 ```
+
+## Live tiles and server health
+
+If you're logged into Yotei in the same browser, the Yotei tile shows what's next and a **Server** card appears: disk, memory, services, last backup and last update. Anyone else opening the hub sees just the tiles.
+
+## HTTPS
+
+`deploy/setup.sh` also serves the hub over HTTPS on port 10000 through Tailscale (`https://<machine>.<tailnet>.ts.net:10000`), if HTTPS certificates are on in the Tailscale admin console. On the HTTPS hub, links go to each app's HTTPS address (`https_url` in apps.json; Yotei's 8443 is worked out automatically).

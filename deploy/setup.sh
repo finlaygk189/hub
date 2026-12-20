@@ -32,7 +32,7 @@ if [ ! -f "$HUB_DIR/apps.json" ]; then
   cat > "$HUB_DIR/apps.json" <<JSON
 [
   { "name": "Sekai", "description": "Manga and novel reader", "url": "$SEKAI_URL", "icon": "世", "color": "#B4520A" },
-  { "name": "Yotei", "description": "Uni, Tesco, gym and plans in one week", "url": "http://$HOST:5050", "icon": "予", "color": "#3730A3" }
+  { "name": "Yotei", "description": "Uni, Tesco, gym and plans in one week", "url": "http://$HOST:5050", "https_url": "https://$HOST:8443", "kind": "yotei", "icon": "予", "color": "#3730A3" }
 ]
 JSON
   echo "Saved apps.json. Edit it with: nano $HUB_DIR/apps.json"
@@ -61,10 +61,15 @@ sudo systemctl enable --now hub
 sudo systemctl restart hub
 sleep 1
 
+# HTTPS through Tailscale on port 10000 (needs HTTPS Certificates on in the Tailscale admin console, under DNS).
+HTTPS_URL=""
+if sudo tailscale serve --bg --https=10000 "http://$TS_IP:$PORT" >/dev/null 2>&1; then HTTPS_URL="https://$HOST:10000"; fi
+
 if systemctl is-active --quiet hub; then
   SUFFIX=""; [ "$PORT" != "80" ] && SUFFIX=":$PORT"
   echo
   echo "Hub is running. Open:  http://$HOST$SUFFIX"
+  [ -n "$HTTPS_URL" ] && echo "                 or:  $HTTPS_URL   (secure)"
 else
   echo "The hub didn't start. See why with: sudo journalctl -u hub -n 50" >&2
   exit 1

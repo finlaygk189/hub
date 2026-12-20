@@ -34,6 +34,16 @@
   .down .dot { background: #D2453A; } .down .label { color: #B3382E; }
   @media (prefers-color-scheme: dark) { .up .label { color: #4CD39A; } .down .label { color: #FF8A80; } }
   .note { margin-top: 24px; font-size: 13px; color: var(--muted); }
+  .live { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .live:empty { display: none; }
+  .health { margin-top: 22px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+  .health[hidden] { display: none; }
+  .health h2 { grid-column: 1 / -1; margin: 0; font-size: 15px; }
+  .metric { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+  .metric b { color: var(--ink); font-size: 15px; }
+  .meter { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .meter span { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+  .meter span.high { background: #D2453A; }
 </style>
 </head>
 <body>
@@ -42,6 +52,7 @@
   <h1>Hub</h1>
   <p class="sub" id="sub">Everything I run, in one place.</p>
   <div class="grid" id="apps" aria-live="polite"></div>
+  <section class="health" id="health" hidden aria-label="Server health"></section>
   <p class="note" id="note" hidden></p>
 </main>
 <script>
@@ -73,9 +84,56 @@
     }
   }
 
+  // Over HTTPS, browsers block plain-http requests, so use each app's HTTPS address if it has one.
+  function urlFor(app) {
+    if (location.protocol !== "https:") return app.url;
+    if (app.https_url) return app.https_url;
+    if (/:5050\/?$/.test(app.url)) return app.url.replace(/^http:/, "https:").replace(/:5050\/?$/, ":8443");
+    return app.url;
+  }
+
+  // Yotei tells the hub what's next and how the server is, but only if you're logged into Yotei in this browser.
+  async function yoteiLive(base, line) {
+    try {
+      const r = await fetch(`${base.replace(/\/$/, "")}/api/hub`, { credentials: "include", signal: AbortSignal.timeout(5000) });
+      if (!r.ok) return;
+      const d = await r.json();
+      const bits = [d.next ? `Next: ${d.next}` : "Nothing coming up", d.due_this_week ? `${d.due_this_week} due this week` : null];
+      line.textContent = bits.filter(Boolean).join(" · ");
+      health(base);
+    } catch (e) { /* not logged in, or offline */ }
+  }
+
+  async function health(base) {
+    let h;
+    try {
+      const r = await fetch(`${base.replace(/\/$/, "")}/api/server-health`, { credentials: "include", signal: AbortSignal.timeout(5000) });
+      if (!r.ok) return;
+      h = await r.json();
+    } catch (e) { return; }
+    const box = document.getElementById("health");
+    const meter = (label, m) => {
+      const d = el("div", "metric");
+      d.append(el("span", null, label), el("b", null, `${m.used_gb} of ${m.total_gb} GB`));
+      const bar = el("div", "meter"); const fill = el("span", m.pct >= 85 ? "high" : null);
+      fill.style.width = `${m.pct}%`; bar.append(fill); d.append(bar);
+      return d;
+    };
+    const info = (label, value) => { const d = el("div", "metric"); d.append(el("span", null, label), el("b", null, value)); return d; };
+    box.replaceChildren(el("h2", null, "Server"));
+    if (h.disk) box.append(meter("Disk", h.disk));
+    if (h.memory) box.append(meter("Memory", h.memory));
+    const svc = Object.entries(h.services || {}).map(([k, v]) => `${k} ${v === "active" ? "✓" : v}`).join(" · ");
+    if (svc) box.append(info("Services", svc));
+    if (h.uptime_days != null) box.append(info("Up for", `${h.uptime_days} days`));
+    box.append(info("Last backup", h.last_backup || "none yet"), info("Last update", h.last_update || "none yet"));
+    box.hidden = false;
+  }
+
   loadApps().then(({ apps, example }) => {
     const grid = document.getElementById("apps");
     for (const app of apps) {
+      app.url = urlFor(app);
       const a = el("a", "tile");
       a.href = app.url;
       const icon = el("span", "icon", app.icon || app.name[0]);
@@ -85,10 +143,12 @@
       const state = el("span", "state");
       const label = el("span", "label", "Checking…");
       state.append(el("span", "dot"), label);
-      txt.append(el("span", "name", app.name), el("span", "desc", app.description || ""), state);
+      const live = el("span", "live");
+      txt.append(el("span", "name", app.name), el("span", "desc", app.description || ""), live, state);
       a.append(icon, txt);
       grid.append(a);
       check(app, a, label);
+      if (app.name === "Yotei" || app.kind === "yotei") yoteiLive(app.url, live);
     }
     if (example) {
       const note = document.getElementById("note");
