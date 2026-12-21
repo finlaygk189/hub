@@ -39,6 +39,7 @@
   .note { margin-top: 24px; font-size: 13px; color: var(--muted); }
   .live { font-size: 13px; font-weight: 600; color: var(--ink); }
   .live:empty { display: none; }
+  .signin { color: var(--accent, #3730A3); text-decoration: underline; cursor: pointer; }
   .health { margin-top: 22px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
   .health[hidden] { display: none; }
   .health h2 { grid-column: 1 / -1; margin: 0; font-size: 15px; }
@@ -109,6 +110,15 @@
   async function yoteiLive(base, line) {
     try {
       const r = await fetch(`${base.replace(/\/$/, "")}/api/hub`, { credentials: "include", signal: AbortSignal.timeout(5000) });
+      if (r.status === 401) {  // one sign-in covers Yotei, Kintore, Tabi and this page
+        const go = el("span", "signin", "Sign in to see what's next ›");
+        go.setAttribute("role", "link"); go.tabIndex = 0;
+        const open = (e) => { e.preventDefault(); e.stopPropagation(); location.href = `${base.replace(/\/$/, "")}/login?next=${encodeURIComponent(location.href)}`; };
+        go.addEventListener("click", open);
+        go.addEventListener("keydown", (e) => { if (e.key === "Enter") open(e); });
+        line.replaceChildren(go);
+        return;
+      }
       if (!r.ok) return;
       const d = await r.json();
       const bits = [d.next ? `Next: ${d.next}` : "Nothing coming up", d.due_this_week ? `${d.due_this_week} due this week` : null];

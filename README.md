@@ -46,5 +46,6 @@ If you're logged into Yotei in the same browser, the Yotei tile shows what's nex
 - **Theme:** one Auto / Light / Dark choice for every app on a device, kept in a `suite_theme` cookie (cookies ignore the port, so every app on the server name reads it). The hub has the switch at the bottom.
 - **Apps menu:** the grid button at the top right of each app.
 - **Settings:** grouped rows that open their own page, ending with the same App group (Appearance, Update) and Log out.
+- **One sign-in (`suite/suite_sso.py`):** when you log in to Yotei, Kintore or Tabi with your password, a signed `suite_sso` cookie signs you in to the others and the hub too. Mates' logins don't get it. The key lives in `~/.config/suite/sso.key` on the server; Yotei › Settings › Signing in › Sign out everywhere throws it away. Each app's `backend/` has a copy.
 
 Change the master copy, then copy it into each app so they stay the same.
