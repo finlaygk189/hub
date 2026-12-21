@@ -38,3 +38,13 @@ If you're logged into Yotei in the same browser, the Yotei tile shows what's nex
 ## HTTPS
 
 `deploy/setup.sh` also serves the hub over HTTPS on port 10000 through Tailscale (`https://<machine>.<tailnet>.ts.net:10000`), if HTTPS certificates are on in the Tailscale admin console. On the HTTPS hub, links go to each app's HTTPS address (`https_url` in apps.json; Yotei's 8443 is worked out automatically).
+
+## Shared look (suite/)
+
+`suite/suite.js` and `suite/suite.css` are the master copies of the kit Yotei, Kintore and Tabi share (each has a copy in its `frontend/`, and Sekai in `app/dist/`):
+
+- **Theme:** one Auto / Light / Dark choice for every app on a device, kept in a `suite_theme` cookie (cookies ignore the port, so every app on the server name reads it). The hub has the switch at the bottom.
+- **Apps menu:** the grid button at the top right of each app.
+- **Settings:** grouped rows that open their own page, ending with the same App group (Appearance, Update) and Log out.
+
+Change the master copy, then copy it into each app so they stay the same.

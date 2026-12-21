@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F6F5F2">
+<script>try { var m = document.cookie.match(/(?:^|; )suite_theme=(light|dark)/); if (m) document.documentElement.dataset.theme = m[1]; } catch (e) {}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hub">
 <link rel="manifest" href="manifest.webmanifest">
@@ -14,7 +15,8 @@
 <title>Hub</title>
 <style>
   :root { --bg: #F6F5F2; --card: #FFFFFF; --ink: #17181C; --muted: #5A5E69; --line: #DEDCD6; --accent: #3730A3; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #141518; --card: #1E2025; --ink: #F2F1EE; --muted: #A3A7B0; --line: #2C2F36; --accent: #A5A0FF; } }
+  :root[data-theme=dark] { --bg: #141518; --card: #1E2025; --ink: #F2F1EE; --muted: #A3A7B0; --line: #2C2F36; --accent: #A5A0FF; color-scheme: dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg: #141518; --card: #1E2025; --ink: #F2F1EE; --muted: #A3A7B0; --line: #2C2F36; --accent: #A5A0FF; color-scheme: dark; } }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; }
   main { max-width: 900px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) 18px 40px; }
@@ -32,7 +34,8 @@
   .dot { width: 9px; height: 9px; border-radius: 50%; background: #9CA0AA; }
   .up .dot { background: #12A26F; } .up .label { color: #0E7F57; }
   .down .dot { background: #D2453A; } .down .label { color: #B3382E; }
-  @media (prefers-color-scheme: dark) { .up .label { color: #4CD39A; } .down .label { color: #FF8A80; } }
+  :root[data-theme=dark] .up .label { color: #4CD39A; } :root[data-theme=dark] .down .label { color: #FF8A80; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .up .label { color: #4CD39A; } :root:not([data-theme=light]) .down .label { color: #FF8A80; } }
   .note { margin-top: 24px; font-size: 13px; color: var(--muted); }
   .live { font-size: 13px; font-weight: 600; color: var(--ink); }
   .live:empty { display: none; }
@@ -48,6 +51,11 @@
   .update-btn { margin-top: 6px; align-self: flex-start; min-height: 44px; padding: 0 18px; border: none; border-radius: 12px; background: var(--accent); color: var(--card); font: inherit; font-weight: 700; cursor: pointer; }
   .update-btn:disabled { opacity: 0.6; cursor: default; }
   .metric pre.log { margin: 6px 0 0; padding: 10px; border-radius: 10px; background: var(--line); color: var(--ink); font-size: 11px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; max-height: 200px; overflow: auto; }
+  .looks { margin-top: 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .looks span { font-size: 13px; color: var(--muted); }
+  .seg { display: inline-grid; grid-template-columns: repeat(3, auto); gap: 4px; padding: 4px; background: var(--line); border-radius: 14px; }
+  .seg button { min-height: 40px; padding: 0 16px; border: none; border-radius: 10px; background: none; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .seg button[aria-checked="true"] { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 </style>
 </head>
 <body>
@@ -57,6 +65,7 @@
   <p class="sub" id="sub">Everything I run, in one place.</p>
   <div class="grid" id="apps" aria-live="polite"></div>
   <section class="health" id="health" hidden aria-label="Server health"></section>
+  <div class="looks"><span>Theme for all your apps on this device</span><div class="seg" id="theme" role="radiogroup" aria-label="Theme"></div></div>
   <p class="note" id="note" hidden></p>
 </main>
 <script>
@@ -139,16 +148,16 @@
   function updateBlock(base) {
     const root = base.replace(/\/$/, "");
     const wrap = el("div", "metric update");
-    const status = el("span", null, "Updates Yotei, Kintore, Tabi, the hub and Sekai. It also runs every night at 04:00.");
+    const status = el("span", null, "Updates Yotei, Kintore, Tabi, Sekai and the hub on the server. It also happens by itself every night at 04:00.");
     const log = el("pre", "log"); log.hidden = true;
-    const btn = el("button", "update-btn", "Update everything");
+    const btn = el("button", "update-btn", "Update now");
     const get = (path, method = "GET") => fetch(`${root}${path}`, { method, credentials: "include", signal: AbortSignal.timeout(10000) });
     btn.addEventListener("click", async () => {
       btn.disabled = true; btn.textContent = "Updating…"; log.hidden = false;
       try {
         const r = await get("/api/update", "POST");
         if (!r.ok) throw new Error();
-      } catch { status.textContent = "Couldn't start it. Are you logged into Yotei?"; btn.disabled = false; btn.textContent = "Update everything"; return; }
+      } catch { status.textContent = "Couldn't start it. Are you logged into Yotei?"; btn.disabled = false; btn.textContent = "Update now"; return; }
       status.textContent = "Getting the latest versions. Apps restart if there's something new.";
       const started = Date.now();
       const poll = async () => {
@@ -163,7 +172,7 @@
             return;
           }
         }
-        if (Date.now() - started > 5 * 60000) { status.textContent = "Still going. Check back in a few minutes."; btn.disabled = false; btn.textContent = "Update everything"; return; }
+        if (Date.now() - started > 5 * 60000) { status.textContent = "Still going. Check back in a few minutes."; btn.disabled = false; btn.textContent = "Update now"; return; }
         setTimeout(poll, 3000);
       };
       setTimeout(poll, 3000);
@@ -172,6 +181,31 @@
     return wrap;
   }
 
+  // One look for each app wherever it shows (same as the apps menu inside each app).
+  const LOOK = { Hub: ["#3F3F46", "#FFFFFF"], Yotei: ["#3730A3", "#FFFFFF"], Kintore: ["#C2410C", "#FFFFFF"], Tabi: ["#0F766E", "#FFFFFF"], Sekai: ["#161719", "#D0EC91"] };
+
+  // Theme: shared with every app on this server through a cookie (cookies ignore the port).
+  function drawTheme() {
+    const m = document.cookie.match(/(?:^|; )suite_theme=(auto|light|dark)/), cur = m ? m[1] : "auto";
+    const box = document.getElementById("theme");
+    box.replaceChildren(...[["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].map(([v, l]) => {
+      const b = el("button", null, l); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(v === cur));
+      b.addEventListener("click", () => {
+        document.cookie = `suite_theme=${v}; path=/; max-age=${400 * 86400}; SameSite=Lax`;
+        if (v === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = v;
+        drawTheme();
+      });
+      return b;
+    }));
+  }
+  drawTheme();
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    const m = document.cookie.match(/(?:^|; )suite_theme=(light|dark)/);
+    if (m) document.documentElement.dataset.theme = m[1]; else delete document.documentElement.dataset.theme;
+    drawTheme();
+  });
+
   loadApps().then(({ apps, example }) => {
     const grid = document.getElementById("apps");
     for (const app of apps) {
@@ -179,7 +213,9 @@
       const a = el("a", "tile");
       a.href = app.url;
       const icon = el("span", "icon", app.icon || app.name[0]);
-      icon.style.background = app.color || "#3730A3";
+      const look = LOOK[app.name];
+      icon.style.background = look ? look[0] : app.color || "#3730A3";
+      if (look) icon.style.color = look[1];
       icon.setAttribute("aria-hidden", "true");
       const txt = el("span", "txt");
       const state = el("span", "state");
