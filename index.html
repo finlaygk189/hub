@@ -20,6 +20,57 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; }
   main { max-width: 900px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) 18px 40px; }
+  /* Today */
+  .today { margin: 0 0 26px; }
+  .today-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .today-head h2, .apps-head { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
+  .apps-head { margin: 0 0 12px; }
+  .today-head span { font-size: 13px; color: var(--muted); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .card h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .card h3 i { font-style: normal; width: 22px; height: 22px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; text-transform: none; }
+  .card p { margin: 0; }
+  .card > .go:last-child { margin-top: auto; }
+  .card .big { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+  .card .muted { font-size: 13px; color: var(--muted); }
+  .card.wide { grid-column: span 2; }
+  @media (max-width: 640px) { .card.wide { grid-column: auto; } }
+  .tl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .tl li { display: grid; grid-template-columns: 92px 1fr; gap: 10px; padding: 8px 10px; border-radius: 12px; font-size: 14px; }
+  .tl li b { font-weight: 700; }
+  .tl li .when { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; padding-top: 1px; }
+  .tl li .sub2 { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .tl li.now { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .tl li.now .when { color: var(--accent); font-weight: 700; }
+  .tl li.past { opacity: .55; }
+  .tl li.done b { text-decoration: line-through; }
+  .rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+  .rows li { display: flex; justify-content: space-between; gap: 10px; }
+  .rows li span:last-child { color: var(--muted); white-space: nowrap; }
+  .rows a { color: inherit; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rows a:hover { color: var(--accent); }
+  .go { align-self: flex-start; display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 12px; background: var(--accent); color: var(--card); font-weight: 700; font-size: 14px; text-decoration: none; }
+  .go.soft { background: var(--line); color: var(--ink); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips span { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; background: var(--line); }
+  .bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .bar span { display: block; height: 100%; border-radius: 99px; background: #12A26F; }
+  .bar span.over { background: #D2453A; }
+  .skel { height: 120px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); opacity: .6; }
+  /* Big screens: Today on the left, apps and the server on the right */
+  @media (min-width: 1280px) {
+    main { max-width: 1500px; padding-left: 32px; padding-right: 32px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(340px, 1fr); gap: 28px; align-items: start; }
+    .side .grid { grid-template-columns: 1fr; }
+    .side .health { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 2200px) {
+    main { max-width: 2300px; }
+    .layout { grid-template-columns: minmax(0, 3fr) minmax(380px, 1fr); }
+    .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card.wide { grid-row: span 2; grid-column: span 1; }
+  }
   .brand { font-size: 13px; font-weight: 600; color: var(--accent); }
   h1 { margin: 2px 0 4px; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
   .sub { margin: 0 0 24px; color: var(--muted); font-size: 14px; }
@@ -64,8 +115,17 @@
   <div class="brand">My server</div>
   <h1>Hub</h1>
   <p class="sub" id="sub">Everything I run, in one place.</p>
-  <div class="grid" id="apps" aria-live="polite"></div>
-  <section class="health" id="health" hidden aria-label="Server health"></section>
+  <div class="layout">
+    <section class="today" id="today" aria-label="Today" hidden>
+      <div class="today-head"><h2>Today</h2><span id="today-date"></span></div>
+      <div class="cards" id="cards"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+    </section>
+    <div class="side">
+      <h2 class="apps-head">Apps</h2>
+      <div class="grid" id="apps" aria-live="polite"></div>
+      <section class="health" id="health" hidden aria-label="Server health"></section>
+    </div>
+  </div>
   <div class="looks"><span>Theme for all your apps on this device</span><div class="seg" id="theme" role="radiogroup" aria-label="Theme"></div></div>
   <p class="note" id="note" hidden></p>
 </main>
@@ -216,6 +276,138 @@
     drawTheme();
   });
 
+  // ---------- Today: one call to Yotei, which asks Kintore, Tabi and Sekai for you ----------
+  const COLORS = { tesco: "#1F6FEB", uni: "#7C3AED", gym: "#0E7F57", dad: "#B4520A", sport: "#0891B2", other: "#5A5E69" };
+  const join = (base, path) => base ? base.replace(/\/$/, "") + path : null;
+  const card = (title, iconText, iconColor, extra) => {
+    const c = el("section", "card" + (extra ? " " + extra : ""));
+    const h = el("h3"); const i = el("i", null, iconText); i.style.background = iconColor; h.append(i, title);
+    c.append(h); return c;
+  };
+  const link = (cls, text, href) => { const a = el("a", cls, text); a.href = href; return a; };
+  const money = (v, cur) => { try { return new Intl.NumberFormat("en-GB", { style: "currency", currency: cur, maximumFractionDigits: 0 }).format(v); } catch (e) { return `${Math.round(v)} ${cur}`; } };
+  const dayName = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+
+  async function drawToday(urls) {
+    const box = document.getElementById("today"), cards = document.getElementById("cards");
+    if (!urls.yotei) return;
+    box.hidden = false;
+    let d;
+    try {
+      const r = await fetch(join(urls.yotei, "/api/today"), { credentials: "include", signal: AbortSignal.timeout(20000) });
+      if (r.status === 401) {
+        const c = card("Sign in", "予", LOOK.Yotei[0]);
+        c.append(el("p", "muted", "Sign in once to see your day here. It signs you in to Yotei, Kintore and Tabi too."),
+          link("go", "Sign in", join(urls.yotei, `/login?next=${encodeURIComponent(location.href)}`)));
+        cards.replaceChildren(c); return;
+      }
+      if (!r.ok) throw new Error();
+      d = await r.json();
+    } catch (e) { cards.replaceChildren(el("p", "muted", "Couldn't reach Yotei for today's plans.")); return; }
+    document.getElementById("today-date").textContent = new Date(d.date + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+    const out = [];
+
+    // Your day (Yotei)
+    const day = card("Your day", "予", LOOK.Yotei[0], "wide");
+    const notes = [d.bank_holiday, ...(d.time_off || [])].filter(Boolean);
+    if (notes.length) { const ch = el("div", "chips"); ch.append(...notes.map((n) => el("span", null, n))); day.append(ch); }
+    if (d.items.length) {
+      const ul = el("ul", "tl");
+      for (const i of d.items) {
+        const li = el("li", [i.now ? "now" : "", i.past ? "past" : "", i.done ? "done" : ""].join(" ").trim());
+        li.style.borderLeft = `3px solid ${COLORS[i.category] || COLORS.other}`;
+        const extra = [i.now ? "On now" : null, !i.past && i.leave_at ? `Leave ${i.leave_at}` : null, !i.past ? i.weather : null].filter(Boolean).join(" · ");
+        const what = el("span"); what.append(el("b", null, i.label)); if (extra) what.append(el("span", "sub2", extra));
+        li.append(el("span", "when", `${i.start}–${i.end}`), what); ul.append(li);
+      }
+      day.append(ul);
+    } else day.append(el("p", "big", "Nothing planned"));
+    const left = (d.free || []).filter((f) => f.end > d.now);
+    const bits = [left.length ? `Free ${left.map((f) => `${f.start < d.now ? d.now : f.start}–${f.end}`).join(", ")}` : null,
+      d.dinner ? `Dinner: ${({ family: "at home", out: "out", cook: "cooking" })[d.dinner.plan] || d.dinner.plan}` : null].filter(Boolean);
+    if (bits.length) day.append(el("p", "muted", bits.join(" · ")));
+    const todo = (d.checklist || []).filter((c) => !c.ticked);
+    if (todo.length) day.append(el("p", "muted", "Remember: " + todo.map((c) => c.text).join(", ")));
+    if (d.note) day.append(el("p", "muted", "Note: " + (d.note.text || d.note)));
+    if (d.items.every((i) => i.past) && d.tomorrow.length) day.append(el("p", "muted", "Tomorrow: " + d.tomorrow.map((t) => `${t.start} ${t.label}`).join(" · ")));
+    day.append(link("go soft", "Open Yotei", urls.yotei));
+    out.push(day);
+
+    // Gym (Kintore)
+    const g = d.gym, k = g.kintore;
+    const gym = card("Gym", "筋", (LOOK.Kintore || ["#0E7F57"])[0]);
+    if (k && k.done_today.length) {
+      gym.append(el("div", "big", `Done: ${k.done_today.map((w) => w.title).join(", ")}`));
+    } else if (g.planned) {
+      gym.append(el("div", "big", g.planned));
+      gym.append(el("p", "muted", k && k.routine ? `${k.routine.exercises} exercises in your ${k.routine.name} routine` : "Planned in Yotei"));
+      if (urls.kintore) gym.append(link("go", k && k.in_progress ? "Carry on workout" : `Start ${g.planned}`, join(urls.kintore, `/?start=${encodeURIComponent(g.planned)}`)));
+    } else {
+      gym.append(el("div", "big", "Rest day"));
+    }
+    if (k) gym.append(el("p", "muted", [`${k.week_workouts} workout${k.week_workouts === 1 ? "" : "s"} this week`, k.last ? `last: ${k.last.title}, ${dayName(k.last.date)}` : null].filter(Boolean).join(" · ")));
+    else if (d.reached && !d.reached.kintore) gym.append(el("p", "muted", "Couldn't reach Kintore."));
+    out.push(gym);
+
+    // Sekai
+    const sk = d.sekai;
+    const sek = card("Sekai", "世", (LOOK.Sekai || ["#B4520A"])[0]);
+    if (sk) {
+      const title = (id) => join(urls.sekai, `/next/#/title/${encodeURIComponent(id)}`);
+      if (sk.waitingTotal) {
+        sek.append(el("div", "big", `${sk.waitingTotal} new chapter${sk.waitingTotal === 1 ? "" : "s"}`));
+        const ul = el("ul", "rows");
+        for (const w of sk.waiting.slice(0, 4)) { const li = el("li"); li.append(urls.sekai ? link(null, w.title, title(w.titleId)) : el("span", null, w.title), el("span", null, `${w.count} new`)); ul.append(li); }
+        sek.append(ul);
+      } else sek.append(el("div", "big", "All caught up"));
+      if (sk.airing.length) {
+        sek.append(el("p", "muted", "Airing today"));
+        const ul = el("ul", "rows");
+        for (const a of sk.airing.slice(0, 4)) { const li = el("li"); li.append(el("span", null, `${a.title} · ep ${a.episode}`), el("span", null, new Date(a.at * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }))); ul.append(li); }
+        sek.append(ul);
+      }
+      if (sk.readMinutes) sek.append(el("p", "muted", `${sk.readMinutes} min read today`));
+      if (urls.sekai) sek.append(sk.lastRead ? link("go soft", `Carry on: ${sk.lastRead.title}`, title(sk.lastRead.titleId)) : link("go soft", "Open Sekai", urls.sekai));
+    } else sek.append(el("p", "muted", "Couldn't reach Sekai."));
+    out.push(sek);
+
+    // Trip (Tabi)
+    const t = d.trip;
+    if (t) {
+      const trip = card(t.day ? "On your trip" : "Next trip", "旅", (LOOK.Tabi || ["#B3382E"])[0]);
+      const name = `${t.emoji ? t.emoji + " " : ""}${t.name}`;
+      if (t.day) {
+        trip.append(el("div", "big", name), el("p", "muted", [`Day ${t.day} of ${t.days}`, t.city].filter(Boolean).join(" · ")));
+        if (t.plan.length) {
+          const ul = el("ul", "rows");
+          for (const p of t.plan) { const li = el("li"); li.append(el("span", null, (p.done ? "✓ " : "") + p.name), el("span", null, p.time || "")); ul.append(li); }
+          trip.append(ul);
+        }
+        const b = t.budget;
+        if (b) {
+          const pct = Math.min(100, Math.round(100 * b.today / b.daily));
+          const bar = el("div", "bar"); const fill = el("span", b.today > b.daily ? "over" : null); fill.style.width = `${pct}%`; bar.append(fill);
+          trip.append(el("p", "muted", `Spent ${money(b.today, b.currency)} of ${money(b.daily, b.currency)} today`), bar);
+          if (b.spent != null) trip.append(el("p", "muted", `Trip so far: ${money(b.spent, b.currency)} of ${money(b.allowed, b.currency)}`));
+        }
+      } else {
+        trip.append(el("div", "big", `${t.days_until} day${t.days_until === 1 ? "" : "s"} to go`), el("p", "muted", `${name} · ${dayName(t.start)}${t.end ? ` – ${dayName(t.end)}` : ""}`));
+      }
+      if (urls.tabi) trip.append(link("go soft", "Open the trip", join(urls.tabi, `/?trip=${t.id}`)));
+      out.push(trip);
+    }
+
+    // Coming up (Yotei)
+    if (d.due.length || d.payday) {
+      const up = card("Coming up", "予", LOOK.Yotei[0]);
+      const ul = el("ul", "rows");
+      if (d.payday) { const li = el("li"); li.append(el("span", null, "Payday"), el("span", null, d.payday === d.date ? "today" : dayName(d.payday))); ul.append(li); }
+      for (const e of d.due) { const li = el("li"); li.append(el("span", null, e.title), el("span", null, e.date === d.date ? "today" : dayName(e.date))); ul.append(li); }
+      up.append(ul); out.push(up);
+    }
+    cards.replaceChildren(...out);
+  }
+
   loadApps().then(({ apps, example }) => {
     const grid = document.getElementById("apps");
     for (const app of apps) {
@@ -238,6 +430,9 @@
       check(app, a, label);
       if (app.name === "Yotei" || app.kind === "yotei") yoteiLive(app.url, live);
     }
+    const by = (n) => { const a = apps.find((x) => x.name === n || x.kind === n.toLowerCase()); return a ? a.url : null; };
+    drawToday({ yotei: by("Yotei"), sekai: by("Sekai"), kintore: by("Kintore"), tabi: by("Tabi") });
+    setInterval(() => { if (!document.hidden) drawToday({ yotei: by("Yotei"), sekai: by("Sekai"), kintore: by("Kintore"), tabi: by("Tabi") }); }, 5 * 60 * 1000);
     if (example) {
       const note = document.getElementById("note");
       note.hidden = false;
