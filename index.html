@@ -376,6 +376,10 @@
         sek.append(ul);
       }
       if (sk.readMinutes) sek.append(el("p", "muted", `${sk.readMinutes} min read today`));
+      for (const r of (sk.reading || []).slice(0, 2)) {  // reading lists (Marvel runs and the like)
+        const p = el("p", "muted", `Next in ${r.name}: ${r.item} (${r.done}/${r.total})`);
+        sek.append(p);
+      }
       if (urls.sekai) sek.append(sk.lastRead ? link("go soft", `Carry on: ${sk.lastRead.title}`, title(sk.lastRead.titleId)) : link("go soft", "Open Sekai", urls.sekai));
     } else sek.append(el("p", "muted", "Couldn't reach Sekai."));
     out.push(sek);
