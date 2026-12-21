@@ -252,7 +252,7 @@
   }
 
   // One look for each app wherever it shows (same as the apps menu inside each app).
-  const LOOK = { Hub: ["#3F3F46", "#FFFFFF"], Yotei: ["#3730A3", "#FFFFFF"], Kintore: ["#C2410C", "#FFFFFF"], Tabi: ["#0F766E", "#FFFFFF"], Sekai: ["#161719", "#D0EC91"] };
+  const LOOK = { Hub: ["#3F3F46", "#FFFFFF"], Yotei: ["#3730A3", "#FFFFFF"], Kintore: ["#C2410C", "#FFFFFF"], Tabi: ["#0F766E", "#FFFFFF"], Kakeibo: ["#A15C07", "#FFFFFF"], Sekai: ["#161719", "#D0EC91"] };
 
   // Theme: shared with every app on this server through a cookie (cookies ignore the port).
   function drawTheme() {
@@ -397,6 +397,22 @@
       out.push(trip);
     }
 
+    // Money (Kakeibo)
+    const mo = d.money;
+    if (mo) {
+      const money2 = card("Money", "家", LOOK.Kakeibo[0]);
+      if (mo.budget) {
+        const pct = Math.min(100, Math.round(100 * mo.spent / mo.budget));
+        const bar = el("div", "bar"); const fillEl = el("span", mo.spent > mo.budget ? "over" : null); fillEl.style.width = `${pct}%`; bar.append(fillEl);
+        money2.append(el("div", "big", mo.left >= 0 ? `${money(mo.left, "GBP")} left` : `${money(-mo.left, "GBP")} over`),
+          el("p", "muted", `${money(mo.spent, "GBP")} of ${money(mo.budget, "GBP")} this month${mo.left > 0 && mo.per_day ? ` · ${money(mo.per_day, "GBP")} a day` : ""}`), bar);
+      } else money2.append(el("div", "big", `${money(mo.spent, "GBP")} spent`), el("p", "muted", "this month"));
+      if (mo.over.length) money2.append(el("p", "muted", "Over: " + mo.over.map((o) => `${o.icon} ${o.name} by ${money(o.over, "GBP")}`).join(", ")));
+      if (mo.uncategorised) money2.append(el("p", "muted", `${mo.uncategorised} to sort`));
+      if (urls.kakeibo) money2.append(link("go soft", "Open Kakeibo", urls.kakeibo));
+      out.push(money2);
+    }
+
     // Coming up (Yotei)
     if (d.due.length || d.payday) {
       const up = card("Coming up", "予", LOOK.Yotei[0]);
@@ -431,8 +447,9 @@
       if (app.name === "Yotei" || app.kind === "yotei") yoteiLive(app.url, live);
     }
     const by = (n) => { const a = apps.find((x) => x.name === n || x.kind === n.toLowerCase()); return a ? a.url : null; };
-    drawToday({ yotei: by("Yotei"), sekai: by("Sekai"), kintore: by("Kintore"), tabi: by("Tabi") });
-    setInterval(() => { if (!document.hidden) drawToday({ yotei: by("Yotei"), sekai: by("Sekai"), kintore: by("Kintore"), tabi: by("Tabi") }); }, 5 * 60 * 1000);
+    const urls = () => ({ yotei: by("Yotei"), sekai: by("Sekai"), kintore: by("Kintore"), tabi: by("Tabi"), kakeibo: by("Kakeibo") });
+    drawToday(urls());
+    setInterval(() => { if (!document.hidden) drawToday(urls()); }, 5 * 60 * 1000);
     if (example) {
       const note = document.getElementById("note");
       note.hidden = false;
