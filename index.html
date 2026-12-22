@@ -421,6 +421,13 @@
         }
       } else {
         trip.append(el("div", "big", `${t.days_until} day${t.days_until === 1 ? "" : "s"} to go`), el("p", "muted", `${name} · ${dayName(t.start)}${t.end ? ` – ${dayName(t.end)}` : ""}`));
+        const pk = t.packing;  // your own packing list in Tabi
+        if (pk && pk.total) {
+          const bar = el("div", "bar"); const fill = el("span"); fill.style.width = `${Math.round(100 * pk.packed / pk.total)}%`; bar.append(fill);
+          trip.append(el("p", "muted", pk.packed === pk.total ? `All ${pk.total} things packed` : `Packed ${pk.packed} of ${pk.total}${pk.next ? ` · next: ${pk.next}` : ""}`), bar);
+        } else if (pk && pk.fills_in != null) {
+          trip.append(el("p", "muted", pk.fills_in === 0 ? "Your packing list is ready in Tabi" : `Your packing list fills in ${pk.fills_in} day${pk.fills_in === 1 ? "" : "s"} from now`));
+        }
       }
       if (urls.tabi) trip.append(link("go soft", "Open the trip", join(urls.tabi, `/?trip=${t.id}`)));
       out.push(trip);
