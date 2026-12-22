@@ -56,6 +56,7 @@ RestartSec=5
 WantedBy=multi-user.target
 UNIT
 
+bash "$(dirname "$0")/whatsnew.sh" || true  # fill What's new straight away
 sudo systemctl daemon-reload
 sudo systemctl enable --now hub
 sudo systemctl restart hub
